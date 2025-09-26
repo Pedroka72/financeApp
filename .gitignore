@@ -1,0 +1,61 @@
+# Build results
+bin/
+obj/
+out/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# Logs
+*.log
+
+# Configurações locais
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+
+# Sistema
+[Tt]humbs.db
+ehthumbs.db
+[Dd]esktop.ini
+
+# Pacotes
+*.nupkg
+*.snupkg
+*.nuspec
+
+# Cache e temporários
+*.tmp
+*.temp
+*.bak
+*.cache
+*.swp
+*.lock.json
+
+# Publicação
+.publish/
+*.pubxml
+*.publishproj
+
+# Testes
+TestResults/
+*.coverage
+*.coveragexml
+*.testsettings
+*.vsmdi
+*.psess
+*.vsp
+*.vspscc
+
+# Docker
+docker-compose.override.yml
+
+# Entity Framework Core Migrations
+**/Migrations/
