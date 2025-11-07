@@ -23,45 +23,49 @@ public class TransacoesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TransacaoReadDTO>>> GetTransacoes()
     {
-        var transacoes = await _context.Transacoes
-            .Include(t => t.Usuario)
-            .Include(t => t.Categoria)
-            .Select(t => new TransacaoReadDTO
-            {
-                Id = t.Id,
-                Valor = t.Valor,
-                Data = t.Data,
-                Descricao = t.Descricao,
-                UsuarioNome = t.Usuario.Nome,
-                CategoriaNome = t.Categoria.Nome
-            })
-            .ToListAsync();
 
-        return Ok(transacoes);
-    }
+      var userId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
 
-    // GET: api/Transacoes/5
+      var transacoes = await _context.Transacoes
+        .Where(t => t.UsuarioId == userId) // filtro por usuário logado
+        .Include(t => t.Categoria)
+        .Select(t => new TransacaoReadDTO
+        {
+            Id = t.Id,
+            Valor = t.Valor,
+            Data = t.Data,
+            Descricao = t.Descricao,
+            CategoriaNome = t.Categoria != null ? t.Categoria.Nome : string.Empty,
+            UsuarioNome = t.Usuario.Nome
+        })
+        .ToListAsync();
+
+    return Ok(transacoes);
+    } 
+
+    // GET: api/Transacoes/1
     [HttpGet("{id}")]
     public async Task<ActionResult<TransacaoReadDTO>> GetTransacao(int id)
     {
         var transacao = await _context.Transacoes
             .Include(t => t.Usuario)
             .Include(t => t.Categoria)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .Where(t => t.Id == id)
+            .Select(t => new TransacaoReadDTO
+            {
+                Id = t.Id,
+                Valor = t.Valor,
+                Data = t.Data,
+                Descricao = t.Descricao,
+                CategoriaNome = t.Categoria != null ? t.Categoria.Nome : string.Empty,
+                UsuarioNome = t.Usuario != null ? t.Usuario.Nome : string.Empty
+            })
+            .FirstOrDefaultAsync();
 
-        if (transacao == null) return NotFound();
+        if (transacao == null)
+            return NotFound();
 
-        var dto = new TransacaoReadDTO
-        {
-            Id = transacao.Id,
-            Valor = transacao.Valor,
-            Data = transacao.Data,
-            Descricao = transacao.Descricao,
-            UsuarioNome = transacao.Usuario.Nome,
-            CategoriaNome = transacao.Categoria.Nome
-        };
-
-        return Ok(dto);
+        return Ok(transacao);
     }
 
     // POST: api/Transacoes
@@ -72,7 +76,7 @@ public class TransacoesController : ControllerBase
         var categoria = await _context.Categorias.FindAsync(dto.CategoriaId);
 
         if (usuario == null || categoria == null)
-            return BadRequest("Usuário ou Categoria inválidos.");
+            return BadRequest(new { message = "Usuário ou categoria inválidos." });
 
         var transacao = new Transacao
         {
@@ -86,45 +90,48 @@ public class TransacoesController : ControllerBase
         _context.Transacoes.Add(transacao);
         await _context.SaveChangesAsync();
 
-        var readDto = new TransacaoReadDTO
+        var readDTO = new TransacaoReadDTO
         {
             Id = transacao.Id,
             Valor = transacao.Valor,
             Data = transacao.Data,
             Descricao = transacao.Descricao,
-            UsuarioNome = usuario.Nome,
-            CategoriaNome = categoria.Nome
+            CategoriaNome = categoria.Nome,
+            UsuarioNome = usuario.Nome
         };
 
-        return CreatedAtAction(nameof(GetTransacao), new { id = transacao.Id }, readDto);
+        return CreatedAtAction(nameof(GetTransacao), new { id = transacao.Id }, readDTO);
     }
 
-    // PUT: api/Transacoes/5
+    // PUT: api/Transacoes/1
     [HttpPut("{id}")]
     public async Task<IActionResult> PutTransacao(int id, TransacaoCreateDTO dto)
     {
         var transacao = await _context.Transacoes.FindAsync(id);
-        if (transacao == null) return NotFound();
+        if (transacao == null)
+            return NotFound();
 
         transacao.Valor = dto.Valor;
         transacao.Data = dto.Data;
         transacao.Descricao = dto.Descricao;
-        transacao.UsuarioId = dto.UsuarioId;
         transacao.CategoriaId = dto.CategoriaId;
+        transacao.UsuarioId = dto.UsuarioId;
 
         await _context.SaveChangesAsync();
         return NoContent();
     }
 
-    // DELETE: api/Transacoes/5
+    // DELETE: api/Transacoes/1
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteTransacao(int id)
     {
         var transacao = await _context.Transacoes.FindAsync(id);
-        if (transacao == null) return NotFound();
+        if (transacao == null)
+            return NotFound();
 
         _context.Transacoes.Remove(transacao);
         await _context.SaveChangesAsync();
+
         return NoContent();
     }
 }
